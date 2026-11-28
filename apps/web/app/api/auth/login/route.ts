@@ -1,15 +1,15 @@
 import { randomBytes, createHash } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
+import { appOrigin } from "@/lib/app-url"
 
 const ISSUER = process.env.OKTA_ISSUER_URI?.replace(/\/+$/, "")
 const CLIENT_ID = process.env.OKTA_CLIENT_ID
 const SCOPES = process.env.OKTA_SCOPES ?? "openid profile email"
 
 export async function GET(request: NextRequest) {
+  const origin = appOrigin(request)
   if (!ISSUER || !CLIENT_ID) {
-    const url = request.nextUrl.clone()
-    url.pathname = "/login"
-    url.search = ""
+    const url = new URL("/login", origin)
     url.searchParams.set(
       "error",
       "Okta is not configured. Set OKTA_ISSUER_URI and OKTA_CLIENT_ID."
@@ -17,7 +17,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  const origin = request.nextUrl.origin
   const redirectUri = `${origin}/api/auth/callback`
   const state = randomBytes(32).toString("base64url")
   const nonce = randomBytes(32).toString("base64url")
@@ -35,7 +34,7 @@ export async function GET(request: NextRequest) {
   authorize.searchParams.set("code_challenge_method", "S256")
 
   const response = NextResponse.redirect(authorize)
-  const secure = request.nextUrl.protocol === "https:"
+  const secure = origin.startsWith("https://")
   for (const [name, value] of [
     ["okta_state", state],
     ["okta_nonce", nonce],

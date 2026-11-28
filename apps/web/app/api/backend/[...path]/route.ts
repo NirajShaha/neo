@@ -28,12 +28,17 @@ async function forward(
       ? undefined
       : await request.arrayBuffer()
 
-  const response = await fetch(target, {
-    method: request.method,
-    headers,
-    body,
-    cache: "no-store",
-  })
+  let response: Response
+  try {
+    response = await fetch(target, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+    })
+  } catch {
+    return NextResponse.json({ error: "NEO backend is unreachable" }, { status: 502 })
+  }
 
   const responseHeaders = new Headers()
   const responseType = response.headers.get("content-type")
