@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 import { NextResponse, type NextRequest } from "next/server"
+import { appOrigin } from "@/lib/app-url"
 import { createRemoteJWKSet, jwtVerify } from "jose"
 import { SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/constants"
 import { BACKEND_URL } from "@/lib/session"
@@ -16,9 +17,7 @@ const TEMP_COOKIES = [
 ] as const
 
 function loginError(request: NextRequest, message: string): NextResponse {
-  const url = request.nextUrl.clone()
-  url.pathname = "/login"
-  url.search = ""
+  const url = new URL("/login", appOrigin(request))
   url.searchParams.set("error", message)
   const response = NextResponse.redirect(url)
   for (const name of TEMP_COOKIES) {
@@ -118,8 +117,8 @@ export async function GET(request: NextRequest) {
     return loginError(request, "Could not reach the NEO backend. Try again.")
   }
 
-  const response = NextResponse.redirect(new URL("/", request.url))
-  const secure = request.nextUrl.protocol === "https:"
+  const response = NextResponse.redirect(new URL("/", appOrigin(request)))
+  const secure = appOrigin(request).startsWith("https://")
   response.cookies.set(SESSION_COOKIE, accessToken, {
     httpOnly: true,
     sameSite: "lax",

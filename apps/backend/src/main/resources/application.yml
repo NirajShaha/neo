@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: neo-backend
+  config:
+    # Local runs (pnpm backend:dev, cwd apps/backend) read the repo-root .env; it does not exist in the container.
+    import: optional:file:../../.env[.properties]
   servlet:
     multipart:
       max-file-size: 25MB
